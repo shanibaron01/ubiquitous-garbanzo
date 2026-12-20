@@ -756,3 +756,144 @@ h1, h2, h3 {
   cursor: copy !important; /* Changes mouse pointer to a "copy" indicator on hover */
   transition: color 0.3s cubic-bezier(0.25, 1, 0.5, 1), font-style 0.3s ease;
 }
+
+/* ==========================================================================
+   Section 4: Upcoming Performances (Matches Moody Velvet Jazz Theme)
+   ========================================================================== */
+
+.sbo-performances {
+  background-color: #09080c;
+  width: 100%;
+  padding-top: clamp(5rem, 12vw, 10rem);
+  padding-bottom: clamp(5rem, 12vw, 10rem);
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.sbo-performances .editorial-label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.35em;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  margin-bottom: 1.25rem;
+}
+
+.sbo-performances .section-title {
+  margin-bottom: 0.5rem;
+}
+
+.sbo-performances .sbo-section-subtitle {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin: 0 0 3.5rem;
+}
+
+.sbo-month-group {
+  margin-bottom: 3.5rem;
+}
+
+.sbo-month-group:last-child {
+  margin-bottom: 0;
+}
+
+.sbo-month-heading {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 0;
+}
+
+.sbo-show-row {
+  display: grid;
+  grid-template-columns: 150px 1fr auto;
+  gap: 1.25rem 2.5rem;
+  align-items: center;
+  padding: 1.85rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: border-color 0.3s ease;
+}
+
+.sbo-show-row:hover {
+  border-bottom-color: rgba(122, 111, 240, 0.35);
+}
+
+.sbo-date-main {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+}
+
+.sbo-date-sub {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  margin-top: 0.3rem;
+}
+
+.sbo-show-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  font-weight: 400;
+  color: #ffffff;
+  margin: 0 0 0.25rem;
+}
+
+.sbo-show-venue {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  color: var(--color-text);
+  margin: 0 0 0.25rem;
+}
+
+.sbo-show-notes {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.sbo-ticket-link {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #ffffff;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  white-space: nowrap;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.sbo-ticket-link:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .sbo-show-row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .sbo-show-action {
+    margin-top: 0.25rem;
+  }
+}
