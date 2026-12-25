@@ -132,76 +132,234 @@
     </section>
 
         <!-- Section 4: Upcoming Performances -->
-    <section id="performances" class="sbo-performances">
-      <div class="container">
-        <span class="editorial-label">03 / UPCOMING PERFORMANCES</span>
-        <h2 class="section-title">Live Dates</h2>
-        <p class="sbo-section-subtitle">January &amp; February 2027</p>
+  <section id="performances" class="sbo-performances">
+  <div class="container">
+    <span class="editorial-label">03 / UPCOMING PERFORMANCES</span>
+    <h2 class="section-title">Live Dates</h2>
+    <p class="sbo-section-subtitle" id="sbo-shows-subtitle"></p>
+    <div id="sbo-shows-container"></div>
+  </div>
+</section>
 
-         <!-- DECEMBER 2026 -->
-        <div class="sbo-month-group">
-          <h3 class="sbo-month-heading">December 2026</h3>
+<script>
+  (function () {
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjEPG1IzCsvAfsdQDGbUwSfsY_izcz9RmpUXhPx-Zxj9gU55CNM0T6WTk5xG0W5g-_hqNc4Q2ZMF4e/pub?gid=471221479&single=true&output=csv";
+    const container = document.getElementById("sbo-shows-container");
+    const subtitleEl = document.getElementById("sbo-shows-subtitle");
 
-          <article class="sbo-show-row">
-            <div class="sbo-show-date">
-              <span class="sbo-date-main">DEC 22</span>
-              <span class="sbo-date-sub">Thu &middot; 7 PM</span>
-            </div>
-            <div class="sbo-show-info">
-              <h4 class="sbo-show-title">Tzahi Shashko Quartet</h4>
-              <p class="sbo-show-venue">Wally's cafe jazz club &mdash; Boston, MA</p>
-              <p class="sbo-show-notes">no cover!</p>
-            </div>
-            <div class="sbo-show-action">
-              <span class="sbo-date-sub">Free Entry</span>
-            </div>
-          </article>
-        </div>
-        
-        <!-- JANUARY 2027 -->
-        <div class="sbo-month-group">
-          <h3 class="sbo-month-heading">January 2027</h3>
+    if (!container) return;
 
-          <article class="sbo-show-row">
-            <div class="sbo-show-date">
-              <span class="sbo-date-main">JAN 20</span>
-              <span class="sbo-date-sub">Wed &middot; 7 PM</span>
-            </div>
-            <div class="sbo-show-info">
-              <h4 class="sbo-show-title">Shani Bar On Quintet</h4>
-              <p class="sbo-show-venue">The Mad Monkfish &mdash; Cambridge, MA</p>
-              <p class="sbo-show-notes">Doors 6:30, $10 cover</p>
-            </div>
-            <div class="sbo-show-action">
-              <a href="https://www.eventbrite.com/e/shani-bar-on-quintet-tickets-2006625328374?aff=oddtdtcreator" target="_blank" rel="noopener" class="sbo-ticket-link">
-                Tickets &rarr;
-              </a>
-            </div>
-          </article>
-        </div>
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
 
-        <!-- FEBRUARY 2027 -->
-        <div class="sbo-month-group">
-          <h3 class="sbo-month-heading">February 2027</h3>
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
 
-          <article class="sbo-show-row">
-            <div class="sbo-show-date">
-              <span class="sbo-date-main">FEB 10</span>
-              <span class="sbo-date-sub">Wed &middot; 4 PM</span>
-            </div>
-            <div class="sbo-show-info">
-              <h4 class="sbo-show-title">Shani Bar On Collective</h4>
-              <p class="sbo-show-venue">Berklee College of Music &mdash; Boston, MA</p>
-              <p class="sbo-show-notes">Special show with new band!</p>
-            </div>
-            <div class="sbo-show-action">
-              <span class="sbo-date-sub">Free Entry, message me on Instagram</span>
-            </div>
-          </article>
-        </div>
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cell.trim());
+          cell = "";
+        } else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell.trim());
+        if (row.some(Boolean)) rows.push(row);
+      }
+      return rows;
+    }
 
-      </div>
-    </section>
+    function parseLocalDate(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+
+    function isSafeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function formatSubtitle(months) {
+      if (!months.length) return "";
+      if (months.length === 1) return months[0];
+      const names = months.map((m) => m.split(" ")[0]);
+      const years = [...new Set(months.map((m) => m.split(" ")[1]))];
+      if (years.length === 1) {
+        const list =
+          names.length === 2
+            ? `${names[0]} & ${names[1]}`
+            : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+        return `${list} ${years[0]}`;
+      }
+      return months.length === 2
+        ? `${months[0]} & ${months[1]}`
+        : `${months.slice(0, -1).join(", ")} & ${months[months.length - 1]}`;
+    }
+
+    async function loadShows() {
+      try {
+        const res = await fetch(CSV_URL);
+        if (!res.ok) throw new Error("Failed to fetch sheet");
+        const rows = parseCSV(await res.text());
+        if (rows.length < 2) {
+          if (subtitleEl) subtitleEl.textContent = "NO UPCOMING DATES";
+          container.innerHTML = "";
+          return;
+        }
+
+        const headers = rows[0].map((h) => h.toLowerCase());
+        const idx = (name) => headers.indexOf(name);
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const shows = rows
+          .slice(1)
+          .map((r) => {
+            const rawDate = r[idx("date")] || "";
+            const dateObj = parseLocalDate(rawDate);
+            return {
+              rawDate,
+              dateObj,
+              time: r[idx("time")] || "",
+              title: r[idx("title")] || "",
+              venue: r[idx("venue")] || "",
+              city: r[idx("city")] || "",
+              notes: r[idx("notes")] || "",
+              actionText: r[idx("action text")] || "",
+              ticketUrl: r[idx("ticket url")] || "",
+            };
+          })
+          .filter((s) => s.title && s.dateObj && s.dateObj >= today)
+          .sort((a, b) => a.dateObj - b.dateObj);
+
+        if (!shows.length) {
+          if (subtitleEl) subtitleEl.textContent = "NO UPCOMING DATES";
+          container.innerHTML = "";
+          return;
+        }
+
+        const groups = new Map();
+        shows.forEach((show) => {
+          const monthKey = show.dateObj
+            .toLocaleDateString("en-US", { month: "long", year: "numeric" })
+            .toUpperCase();
+          if (!groups.has(monthKey)) groups.set(monthKey, []);
+          groups.get(monthKey).push(show);
+        });
+
+        if (subtitleEl) {
+          subtitleEl.textContent = formatSubtitle([...groups.keys()]);
+        }
+
+        container.innerHTML = "";
+        groups.forEach((monthShows, monthLabel) => {
+          const groupEl = document.createElement("div");
+          groupEl.className = "sbo-month-group";
+
+          const headingEl = document.createElement("h3");
+          headingEl.className = "sbo-month-heading";
+          headingEl.textContent = monthLabel;
+          groupEl.appendChild(headingEl);
+
+          monthShows.forEach((show) => {
+            const article = document.createElement("article");
+            article.className = "sbo-show-row";
+
+            const colDate = document.createElement("div");
+            const dateMain = document.createElement("span");
+            dateMain.className = "sbo-date-main";
+            dateMain.textContent = show.dateObj
+              .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+              .toUpperCase();
+
+            const dateSub = document.createElement("span");
+            dateSub.className = "sbo-date-sub";
+            const weekday = show.dateObj.toLocaleDateString("en-US", {
+              weekday: "short",
+            });
+            dateSub.textContent = [weekday, show.time].filter(Boolean).join(" · ");
+            colDate.append(dateMain, dateSub);
+
+            const colInfo = document.createElement("div");
+            const titleEl = document.createElement("h4");
+            titleEl.className = "sbo-show-title";
+            titleEl.textContent = show.title;
+            colInfo.appendChild(titleEl);
+
+            const venueText = [show.venue, show.city].filter(Boolean).join(" — ");
+            if (venueText) {
+              const venueEl = document.createElement("p");
+              venueEl.className = "sbo-show-venue";
+              venueEl.textContent = venueText;
+              colInfo.appendChild(venueEl);
+            }
+
+            if (show.notes) {
+              const notesEl = document.createElement("p");
+              notesEl.className = "sbo-show-notes";
+              notesEl.textContent = show.notes;
+              colInfo.appendChild(notesEl);
+            }
+
+            const colAction = document.createElement("div");
+            if (show.ticketUrl && isSafeUrl(show.ticketUrl)) {
+              const linkEl = document.createElement("a");
+              linkEl.className = "sbo-ticket-link";
+              linkEl.href = show.ticketUrl;
+              linkEl.target = "_blank";
+              linkEl.rel = "noopener noreferrer";
+              linkEl.textContent = show.actionText || "TICKETS →";
+              colAction.appendChild(linkEl);
+            } else if (show.actionText) {
+              const statusEl = document.createElement("span");
+              statusEl.className = "sbo-date-sub";
+              statusEl.textContent = show.actionText;
+              colAction.appendChild(statusEl);
+            }
+
+            article.append(colDate, colInfo, colAction);
+            groupEl.appendChild(article);
+          });
+
+          container.appendChild(groupEl);
+        });
+      } catch (err) {
+        if (subtitleEl) subtitleEl.textContent = "UNABLE TO LOAD DATES";
+        console.error("Could not load live dates:", err);
+      }
+    }
+
+    loadShows();
+  })();
+</script>
+
 
 
     <!-- Section 5: Connect -->
