@@ -132,7 +132,7 @@
     </section>
 
         <!-- Section 4: Upcoming Performances -->
-  <section id="performances" class="sbo-performances">
+ <section id="performances" class="sbo-performances">
   <div class="container">
     <span class="editorial-label">03 / UPCOMING PERFORMANCES</span>
     <h2 class="section-title">Live Dates</h2>
@@ -141,9 +141,41 @@
   </div>
 </section>
 
+<style>
+  .sbo-action-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .sbo-cal-link {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 10.4px;
+    font-weight: 400;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: #8E8999;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .sbo-cal-link:hover {
+    color: #7A6FF0;
+  }
+
+  @media (max-width: 768px) {
+    .sbo-action-col {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+</style>
+
 <script>
   (function () {
-    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjEPG1IzCsvAfsdQDGbUwSfsY_izcz9RmpUXhPx-Zxj9gU55CNM0T6WTk5xG0W5g-_hqNc4Q2ZMF4e/pub?gid=471221479&single=true&output=csv";
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjEPG1IzCsvAfsdQDGbUwSfsY_izcz9RmpUXhPx-Zxj9gU55CNM0T6WTk5xG0W5g-_hqNc4Q2ZMF4e/pub?output=csv";
     const container = document.getElementById("sbo-shows-container");
     const subtitleEl = document.getElementById("sbo-shows-subtitle");
 
@@ -194,6 +226,78 @@
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
       if (!m) return null;
       return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+
+    function parseTime(str) {
+      if (!str) return null;
+      const m = /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i.exec(str.trim());
+      if (!m) return null;
+      let hours = Number(m[1]);
+      const minutes = Number(m[2] || 0);
+      const meridiem = m[3] ? m[3].toUpperCase() : null;
+
+      if (meridiem === "PM" && hours < 12) hours += 12;
+      if (meridiem === "AM" && hours === 12) hours = 0;
+      if (hours > 23 || minutes > 59) return null;
+
+      return { hours, minutes };
+    }
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatGCalDate(d) {
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function formatGCalDateTime(d) {
+      return `${formatGCalDate(d)}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    }
+
+    function buildGoogleCalendarUrl(show) {
+      const parsedTime = parseTime(show.time);
+      let dates;
+
+      if (parsedTime) {
+        const start = new Date(
+          show.dateObj.getFullYear(),
+          show.dateObj.getMonth(),
+          show.dateObj.getDate(),
+          parsedTime.hours,
+          parsedTime.minutes
+        );
+        const end = new Date(start.getTime());
+        end.setHours(end.getHours() + 2); // Default 2-hour show duration
+        dates = `${formatGCalDateTime(start)}/${formatGCalDateTime(end)}`;
+      } else {
+        // Fallback to an all-day event if time is blank or custom text
+        const nextDay = new Date(
+          show.dateObj.getFullYear(),
+          show.dateObj.getMonth(),
+          show.dateObj.getDate() + 1
+        );
+        dates = `${formatGCalDate(show.dateObj)}/${formatGCalDate(nextDay)}`;
+      }
+
+      const location = [show.venue, show.city].filter(Boolean).join(", ");
+      const detailsParts = [];
+      if (show.notes) detailsParts.push(show.notes);
+      if (show.ticketUrl && isSafeUrl(show.ticketUrl)) {
+        detailsParts.push(`Tickets: ${show.ticketUrl}`);
+      } else if (show.actionText) {
+        detailsParts.push(show.actionText);
+      }
+
+      const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: show.title,
+        dates,
+      });
+      if (location) params.set("location", location);
+      if (detailsParts.length) params.set("details", detailsParts.join("\n"));
+
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
     }
 
     function isSafeUrl(url) {
@@ -329,6 +433,8 @@
             }
 
             const colAction = document.createElement("div");
+            colAction.className = "sbo-action-col";
+
             if (show.ticketUrl && isSafeUrl(show.ticketUrl)) {
               const linkEl = document.createElement("a");
               linkEl.className = "sbo-ticket-link";
@@ -343,6 +449,14 @@
               statusEl.textContent = show.actionText;
               colAction.appendChild(statusEl);
             }
+
+            const calLink = document.createElement("a");
+            calLink.className = "sbo-cal-link";
+            calLink.href = buildGoogleCalendarUrl(show);
+            calLink.target = "_blank";
+            calLink.rel = "noopener noreferrer";
+            calLink.textContent = "+ Calendar";
+            colAction.appendChild(calLink);
 
             article.append(colDate, colInfo, colAction);
             groupEl.appendChild(article);
@@ -359,6 +473,7 @@
     loadShows();
   })();
 </script>
+
 
 
 
